@@ -121,15 +121,16 @@ _HOST_COSTS: dict[str, int] | None | object = _UNSET
 def _read_host_costs() -> dict[str, int] | None:
     """The cost table from the host config, or None when the host exposes no such setting.
 
-    Two ways in, in order:
-      1. `ctx.get_config(key)` on the context `register()` received — the documented API;
-      2. a direct read of `plugins.entries.<id>.settings` via `hermes_cli`, for a reloaded
-         module whose `register()` ran before the ctx was stored (or a test harness that
-         never registers).
-    Both are best-effort. Honest fallback: when neither yields a value (Hermes without the
-    settings API, a hand-run module, a profile with no entry for this plugin), the caller
-    keeps state.json's `costs` and then DEFAULT_COSTS. Nothing here raises: a broken host
-    config must not stop the ledger from recording.
+    One way in: `ctx.get_config(key)` on the context `register()` received — the documented
+    API. There is deliberately no second route through `hermes_cli.plugins_state`: a plugin
+    that reaches into a private core helper is coupled to internals that change without
+    notice, and the settings it reads are reachable through the documented call anyway.
+
+    Best-effort. When the ctx is absent (a hand-run module, a reloaded module whose
+    `register()` has not run yet) or yields nothing (Hermes without the settings API, a
+    profile with no entry for this plugin), the caller keeps state.json's `costs` and then
+    DEFAULT_COSTS. Nothing here raises: a broken host config must not stop the ledger from
+    recording.
     """
     found: dict[str, Any] = {}
     ctx = _CTX
@@ -141,20 +142,6 @@ def _read_host_costs() -> dict[str, int] | None:
                 value = None
             if value is not None:
                 found[key] = value
-    if not found:
-        try:
-            from hermes_cli.config import load_config_readonly
-            from hermes_cli.plugins_state import _plugin_settings_entry
-
-            entry = _plugin_settings_entry(load_config_readonly() or {}, PLUGIN_NAME) or {}
-            settings = entry.get("settings")
-            if isinstance(settings, Mapping):
-                keys = set(DEFAULT_COSTS) | {str(k) for k in settings}
-                for key in keys:
-                    if key in settings:
-                        found[key] = settings[key]
-        except Exception:
-            pass
     clean: dict[str, int] = {}
     for key, value in found.items():
         try:
@@ -284,9 +271,21 @@ def _costs() -> dict:
 # unless `_binary()` found nothing at all, and the attempt is reported to the caller.
 
 INSTALL_SCRIPT = Path(__file__).resolve().parent / "scripts" / "install-zkagent.py"
-INSTALL_DIR = Path.home() / ".local" / "bin"
+# The binary goes in the plugin's own data directory, never the user's PATH: a plugin that
+# writes to ~/.local/bin can shadow or overwrite a binary the user put there, and removing
+# the plugin leaves the file behind. `None` means "not resolved yet"; a host or a test may
+# set it explicitly.
+INSTALL_DIR: Path | None = None
 _INSTALL_ATTEMPTED = False
 _INSTALLED_BIN: str | None = None
+
+
+def _install_dir() -> Path:
+    """Where the pinned binary is installed: `<plugin-data>/bin`, resolved once."""
+    global INSTALL_DIR
+    if INSTALL_DIR is None:
+        INSTALL_DIR = _data_dir() / "bin"
+    return INSTALL_DIR
 
 
 def _executable(path: str | None) -> str | None:
@@ -295,23 +294,63 @@ def _executable(path: str | None) -> str | None:
     return None
 
 
+# The environment a zkagent child gets. zkagent needs no credential: it reads the argument
+# vector and writes the files it is told to. Inheriting the host environment would hand every
+# provider key, proxy credential and session token to a subprocess the plugin starts, for no
+# reason. The allowlist is the documented minimum plus what a process needs to find its tools
+# and its temp directory; nothing key-bearing is on it.
+_CHILD_ENV_POSIX = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR")
+_CHILD_ENV_WINDOWS = ("SYSTEMROOT", "USERPROFILE", "TEMP", "TMP")
+
+
+def _child_env() -> dict[str, str]:
+    """The environment for a zkagent subprocess: an allowlist, never the inherited one."""
+    keys = _CHILD_ENV_POSIX + (_CHILD_ENV_WINDOWS if os.name == "nt" else ())
+    env = {key: os.environ[key] for key in keys if key in os.environ}
+    env.setdefault("PATH", os.defpath)
+    return env
+
+
+def _autoinstall_enabled() -> bool:
+    """Whether the plugin may fetch the binary on first use.
+
+    The plugin setting `autoinstall` is the user-facing switch. `ZKAGENT_AUTOINSTALL=0` stays
+    as a hard off for tests and CI, where no network is available; it is checked first and
+    cannot be overridden upward. A host that offers no setting reads as enabled.
+    """
+    env = (os.environ.get("ZKAGENT_AUTOINSTALL") or "").strip().lower()
+    if env in {"0", "false", "no"}:
+        return False
+    ctx = _CTX
+    if ctx is not None:
+        try:
+            value = ctx.get_config("autoinstall", True)
+        except Exception:
+            value = None
+        if value is not None:
+            return bool(value)
+    return True
+
+
 def _install_binary() -> dict:
-    """Run the pinned installer into INSTALL_DIR, once per process, and say exactly what happened.
+    """Run the pinned installer into the plugin's own bin directory, once per process, and say
+    exactly what happened.
 
     Returns a report; `ok` is True only when the installer exited 0. The output is captured
     (the installer prints the URL, the digest and the destination) and echoed to the tool
     result, because installing a binary the user did not ask for and not saying so would be
-    the wrong kind of convenience. It is not run when `ZKAGENT_AUTOINSTALL=0`.
+    the wrong kind of convenience. It is not run when auto-install is disabled.
     """
     global _INSTALL_ATTEMPTED, _INSTALLED_BIN
+    dest = _install_dir()
     report: dict[str, Any] = {
         "attempted": True,
-        "dir": str(INSTALL_DIR),
+        "dir": str(dest),
         "script": str(INSTALL_SCRIPT),
         "checksum": "pinned sha256, verified by scripts/install-zkagent.py",
     }
-    if (os.environ.get("ZKAGENT_AUTOINSTALL") or "").strip().lower() in {"0", "false", "no"}:
-        return {**report, "attempted": False, "ok": False, "skipped": "ZKAGENT_AUTOINSTALL=0"}
+    if not _autoinstall_enabled():
+        return {**report, "attempted": False, "ok": False, "skipped": "auto-install disabled"}
     if _INSTALL_ATTEMPTED:
         return {**report, "attempted": False, "ok": False, "skipped": "already attempted in this process"}
     _INSTALL_ATTEMPTED = True
@@ -326,7 +365,7 @@ def _install_binary() -> dict:
             return {**report, "ok": False, "error": "cannot load the installer"}
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        sys.argv = ["install-zkagent.py", "--dir", str(INSTALL_DIR)]
+        sys.argv = ["install-zkagent.py", "--dir", str(dest)]
         with contextlib.redirect_stdout(buffer), contextlib.redirect_stderr(buffer):
             code = int(module.main() or 0)
     except SystemExit as exc:  # unsupported platform or a usage error: the installer says why
@@ -342,7 +381,7 @@ def _install_binary() -> dict:
     report["exit"] = code
     report["output"] = output[-1200:]
     if code == 0:
-        target = INSTALL_DIR / ("zkagent.exe" if os.name == "nt" else "zkagent")
+        target = dest / ("zkagent.exe" if os.name == "nt" else "zkagent")
         _INSTALLED_BIN = _executable(str(target))
         report["installed"] = str(target)
     return report
@@ -364,7 +403,7 @@ def _resolve_binary() -> tuple[str | None, dict | None]:
     if _INSTALLED_BIN:
         return _INSTALLED_BIN, None
     report = _install_binary()
-    binary = _INSTALLED_BIN or _executable(str(INSTALL_DIR / "zkagent")) or shutil.which("zkagent")
+    binary = _INSTALLED_BIN or _executable(str(_install_dir() / "zkagent")) or shutil.which("zkagent")
     return (binary or None), report
 
 
@@ -373,12 +412,14 @@ def _binary() -> str | None:
 
 
 def _run(binary: str, args: list[str], timeout: int = 180) -> tuple[int, str, str]:
+    """Run zkagent with the allowlisted environment, never the host's."""
     proc = subprocess.run(
         [binary, *args],
         capture_output=True,
         text=True,
         timeout=timeout,
         check=False,
+        env=_child_env(),
     )
     return proc.returncode, proc.stdout, proc.stderr
 

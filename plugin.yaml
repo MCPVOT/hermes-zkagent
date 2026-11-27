@@ -1,5 +1,5 @@
 name: zkagent-attest
-version: 0.5.8
+version: 0.5.9
 description: "Prove what your agent did without revealing what it did: every tool call is recorded, the session is proved inside a signed cap, and one action can be disclosed on request."
 author: MCPVOT
 license: MIT
@@ -14,6 +14,10 @@ provides_hooks:
 # value: the settings form and the fallback table must never quote different prices.
 # Read precedence is host settings > state.json `costs` > DEFAULT_COSTS; see _read_host_costs.
 config_schema:
+  autoinstall:
+    type: bool
+    default: true
+    description: "Fetch the pinned zkagent binary on first use. Off means the plugin never touches the network."
   read_file:
     type: int
     default: 1

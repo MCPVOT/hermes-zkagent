@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.5.9
+
+### Security
+
+- the `zkagent` child process now gets an explicit allowlisted environment (`PATH`, `HOME`,
+  `LANG`, `LC_ALL`, `TMPDIR`, plus `SYSTEMROOT`/`USERPROFILE`/`TEMP`/`TMP` on Windows) instead of
+  the inherited one. Before, a subprocess the plugin started could read every provider key in the
+  Hermes environment; zkagent needs no credential, so it now gets none. Applies to both call sites:
+  the tool path and the Desktop pane's verify route.
+
+### Changed
+
+- the plugin no longer reads host settings through the private core helper
+  `hermes_cli.plugins_state._plugin_settings_entry`. `ctx.get_config` is the only route, as the
+  plugin contract intends. A host without the settings API now simply has no host costs.
+- the fetched binary installs to `<plugin-data>/bin` instead of `~/.local/bin`, so it cannot shadow
+  or overwrite a binary the user put on their PATH, and uninstalling the plugin takes it along. The
+  Desktop pane looks there too.
+- auto-install is a plugin setting (`autoinstall`, default on) rather than only the
+  `ZKAGENT_AUTOINSTALL` environment variable. The variable still works as a hard off for tests and
+  CI.
+
 ## 0.5.8
 
 ### Added

@@ -108,10 +108,29 @@ def _run_dir(run: Mapping[str, Any]) -> Optional[Path]:
 
 
 def _binary() -> Optional[str]:
+    """Locate zkagent: ZKAGENT_BIN, then the plugin's own bin dir, then PATH."""
     env = (os.environ.get("ZKAGENT_BIN") or "").strip()
     if env and os.path.isfile(env) and os.access(env, os.X_OK):
         return env
+    owned = _data_dir() / "bin" / "zkagent"
+    if owned.is_file() and os.access(owned, os.X_OK):
+        return str(owned)
     return shutil.which("zkagent")
+
+
+# The environment a zkagent child gets. Same allowlist as the agent half: verify needs no
+# credential, so it must not inherit the gateway's provider keys. PATH/HOME/LANG plus the
+# temp directory are enough to start and run; nothing key-bearing is on the list.
+_CHILD_ENV_POSIX = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR")
+_CHILD_ENV_WINDOWS = ("SYSTEMROOT", "USERPROFILE", "TEMP", "TMP")
+
+
+def _child_env() -> dict[str, str]:
+    """The environment for a zkagent subprocess: an allowlist, never the inherited one."""
+    keys = _CHILD_ENV_POSIX + (_CHILD_ENV_WINDOWS if os.name == "nt" else ())
+    env = {key: os.environ[key] for key in keys if key in os.environ}
+    env.setdefault("PATH", os.defpath)
+    return env
 
 
 def _int(value: Any, default: Optional[int] = None) -> Optional[int]:
@@ -175,7 +194,9 @@ def _verify(run_dir: Path, disclosure: Optional[Path] = None) -> dict:
     if disclosure is not None:
         cmd += ["--disclosure", str(disclosure)]
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=_VERIFY_TIMEOUT, check=False)
+        proc = subprocess.run(
+            cmd, capture_output=True, text=True, timeout=_VERIFY_TIMEOUT, check=False, env=_child_env()
+        )
     except (OSError, subprocess.TimeoutExpired) as exc:
         return {"available": True, "ok": False, "error": f"verify could not run: {type(exc).__name__}"}
 
