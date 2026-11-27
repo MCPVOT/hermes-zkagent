@@ -16,23 +16,34 @@ Everything about the hackathon entry, so nobody has to reconstruct it from chat.
 ## Where it stands
 
 ```
-catalog PR   OPEN · MERGEABLE · one file changed (plugin-catalog/zkagent-attest.yaml)
+catalog PR   OPEN · one file changed (plugin-catalog/zkagent-attest.yaml)
 triaged      alt-glitch (Nous Research): comp/plugins, P3, type/docs, tool/mcp
-checks       not started; a maintainer starts the catalog validation
-reviews      0
+review       2026-11-10  CHANGES_REQUESTED by teknium1 (two blockers, one recommendation)
+reminder     2026-11-26  "no new commit or reply in 7 days and we close it"
+answered     2026-11-27  both blockers fixed, re-pinned to e67adfe (0.5.9)
 merged       no
-deadline     2026-11-11 13:00 PST
 ```
 
 Nothing is blocked on our side: the entry parses, every image resolves at the pinned commit, and the
-plugin at that pin passes nine gates.
+plugin at that pin passes ten gates.
+
+## What the review asked for, and what changed
+
+| ask | state |
+| --- | --- |
+| minimal environment for the `zkagent` child | done in 0.5.9, allowlist at both call sites |
+| drop the private settings fallback | done in 0.5.9, `ctx.get_config` only |
+| install under `ctx.plugin_data_dir()` (recommended) | done in 0.5.9, `<plugin-data>/bin` |
+| auto-install as a plugin setting (recommended) | done in 0.5.9, `autoinstall: true` |
+
+Full detail in `CHANGELOG.md` under 0.5.9 and in the reply on the PR.
 
 ## What is behind the pin
 
 ```
-plugin       0.5.8, pinned by sha f962664c
+plugin       0.5.9, pinned by sha e67adfe
 zkagent      0.4.1+2026-11-08, format 3, 7,442 constraints, checksum-pinned release
-gates        9/9: secrets, binaries, manifest, docs, artifact shapes, version, guards, smoke, validate
+gates        10/10: secrets, binaries, manifest, docs, artifact shapes, version, guards, smoke, validate, doctor
 tests        19 guard tests · 24 leaderboard tests · 156 library tests
 ```
 
