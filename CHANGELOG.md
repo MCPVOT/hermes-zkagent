@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.6.0
+
+### Performance
+
+- the Desktop backend no longer spawns `zkagent verify` on every poll. `_verify` is memoised
+  on the artifacts' signature (binary path + receipt/proof/policy + keys dir, by mtime and
+  size): a run's files are written once, so the ~11 ms check is paid once per run instead of
+  once per `/latest` (the pane polls on a timer, and every slot click re-asked for the same
+  immutable disclosure). A changed input, a new disclosure or a replaced binary misses the
+  memo; an unavailable binary or a failed spawn is never cached, so the next poll retries.
+- the pane polls every 30 s instead of 15 s, never in the background
+  (`refetchIntervalInBackground: false`), and a disclosure is re-asked at most every 15 s
+  instead of 2 s.
+
+### Added
+
+- the pane shows total against the cap as a meter (amber from 75%, red over the cap), the
+  verdict's relative age, and a badge when newer actions have landed after the receipt.
+- **Verify it yourself**: `/latest` now returns `verify_command` — the `zkagent verify …`
+  line for that run, written against `$HERMES_HOME/plugin-data/zkagent-attest/…` so no
+  absolute path leaves the module — with a copy button beside the trace root.
+- `tests/test_dashboard.py` (7 tests): the memo runs once, misses on every changed input,
+  never caches an unavailable binary, hands out copies; `/latest` leaks no absolute path.
+  Wired into `scripts/check.py` as the `dashboard tests` gate.
+
+### Fixed
+
+- README said the plugin's own auto-fetch installs into `~/.local/bin`; since 0.5.9 it
+  installs into `<plugin-data>/bin` (the installer run by hand still defaults to
+  `~/.local/bin`). The two are now described apart.
+
 ## 0.5.9
 
 ### Security

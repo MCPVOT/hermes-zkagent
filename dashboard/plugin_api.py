@@ -27,6 +27,7 @@ import json
 import os
 import shutil
 import subprocess
+import threading
 import time
 from pathlib import Path
 from typing import Any, Mapping, Optional
@@ -176,7 +177,59 @@ def _run_payload(run: Mapping[str, Any], run_dir: Optional[Path]) -> dict:
     }
 
 
+# ---------------------------------------------------------------------- verify memo
+#
+# A verify is a subprocess plus a Groth16 check (~11 ms measured). The pane asks for /latest
+# on a timer and re-asks for a slot when it is selected, so without a memo every poll of
+# every open pane spawned the binary again over files that cannot have changed: `attest`
+# and `disclose` write a run's artifacts once. The memo key is therefore shaped like the
+# content — the binary path, each input's (mtime_ns, size), the keys directory's — so a
+# re-attestation, a new disclosure or a replaced binary misses, and nothing else does.
+_VERIFY_CACHE: dict[tuple, dict] = {}
+_VERIFY_CACHE_LOCK = threading.Lock()
+_VERIFY_CACHE_MAX = 32
+
+
+def _stat_sig(path: Path) -> Optional[tuple[int, int]]:
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return (stat.st_mtime_ns, stat.st_size)
+
+
+def _verify_key(run_dir: Path, disclosure: Optional[Path]) -> tuple:
+    return (
+        _binary() or "",
+        _stat_sig(run_dir / "receipt.json"),
+        _stat_sig(run_dir / "proof.json"),
+        _stat_sig(run_dir / "policy.json"),
+        _stat_sig(_data_dir() / "keys"),
+        _stat_sig(disclosure) if disclosure is not None else None,
+    )
+
+
 def _verify(run_dir: Path, disclosure: Optional[Path] = None) -> dict:
+    """`_run_verify`, memoised on the artifacts' signature.
+
+    Only a real run is cached (a result that carries ``exit``): a missing binary or a spawn
+    error must be retried on the next call, not frozen into the answer the pane draws.
+    """
+    key = _verify_key(run_dir, disclosure)
+    with _VERIFY_CACHE_LOCK:
+        cached = _VERIFY_CACHE.get(key)
+    if cached is not None:
+        return dict(cached)
+    result = _run_verify(run_dir, disclosure)
+    if "exit" in result:
+        with _VERIFY_CACHE_LOCK:
+            if len(_VERIFY_CACHE) >= _VERIFY_CACHE_MAX:
+                _VERIFY_CACHE.clear()
+            _VERIFY_CACHE[key] = dict(result)
+    return result
+
+
+def _run_verify(run_dir: Path, disclosure: Optional[Path] = None) -> dict:
     """``zkagent verify``, stateless. With *disclosure*, the binary also checks that the
     disclosed leaf is in the set the receipt's root commits — its result is a separate line
     on stderr, deliberately not folded into the proof verdict."""
@@ -225,6 +278,20 @@ def _disclosure_line(stderr: str) -> Optional[dict]:
     return None
 
 
+def _verify_recipe(run_dir: Path) -> str:
+    """The command that re-checks this run by hand, without leaking an absolute path:
+    everything it names lives under ``$HERMES_HOME/plugin-data/<plugin>/``."""
+    root = f'"$HERMES_HOME/plugin-data/{PLUGIN_NAME}'
+    run = run_dir.name
+    return (
+        "zkagent --json verify "
+        f'--keys {root}/keys" '
+        f'--policy {root}/runs/{run}/policy.json" '
+        f'--receipt {root}/runs/{run}/receipt.json" '
+        f'--proof {root}/runs/{run}/proof.json"'
+    )
+
+
 # --------------------------------------------------------------------------- routes
 
 
@@ -240,6 +307,8 @@ def latest() -> dict:
         "slots": MAX_ACTIONS,
         "binary": _binary(),
         "run": None,
+        "run_name": None,
+        "verify_command": None,
         "receipt": None,
         "policy": None,
         "disclosed": [],
@@ -254,6 +323,8 @@ def latest() -> dict:
     if run_dir is None:
         payload["error"] = "the recorded run folder is missing from plugin-data"
         return payload
+    payload["run_name"] = run_dir.name
+    payload["verify_command"] = _verify_recipe(run_dir)
 
     receipt = _read_json(run_dir / "receipt.json")
     if receipt:

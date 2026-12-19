@@ -5,7 +5,7 @@
 **Your agent's transcript is a claim. This plugin turns it into a receipt a third party can check.**
 
 [![gates](https://github.com/MCPVOT/hermes-zkagent/actions/workflows/check.yml/badge.svg)](https://github.com/MCPVOT/hermes-zkagent/actions/workflows/check.yml)
-![plugin](https://img.shields.io/badge/plugin-0.5.9-blue)
+![plugin](https://img.shields.io/badge/plugin-0.6.0-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![zkagent](https://img.shields.io/badge/zkagent-0.4.0%2B2026--11--08-blueviolet)
 
@@ -106,7 +106,7 @@ python3 tests/smoke.py
 | verify | ~11 ms, stateless |
 | proof artifact | 128 B compressed, 2.3 KB as the CLI's JSON with its public inputs |
 | receipt | 199 B: totals, action count, time, chain, execution id, trace root |
-| tests | 156 across the CLI repo, including the negative controls (over-cap, expired, tampered, wrong key), plus 10 failure-path guard tests in `tests/test_guards.py` here |
+| tests | 156 across the CLI repo, including the negative controls (over-cap, expired, tampered, wrong key), plus 10 failure-path guard tests in `tests/test_guards.py` and 7 dashboard-backend tests in `tests/test_dashboard.py` here |
 
 **Read next:** [Constitution](CONSTITUTION.md) (the eight non-negotiables) ·
 [Architecture](docs/ARCHITECTURE.md) (data flow, files, failure modes) ·
@@ -198,15 +198,28 @@ reason, action count, total against the cap, execution id, the trace root with a
 button, and a slot picker that reports whether that one disclosure path verifies.
 
 The small backend (`dashboard/plugin_api.py`) exists because the desktop SDK has no file
-bridge to `plugin-data/`, where the runs live; it re-runs `zkagent verify` on each load, so
-the badge is a check rather than a cached claim. One verification, about 11 ms.
+bridge to `plugin-data/`, where the runs live. It runs `zkagent verify` itself — the verdict is
+a check, not a stored claim — and memoises the answer on the artifacts' signature (binary
+path + receipt/proof/policy + the keys directory, by mtime and size). A run's files are
+written once, so the ~11 ms verification is paid once per run, not once per poll: the pane
+polls every 30 s (not in the background) and every poll is a JSON read until something on
+disk actually changes. A missing binary or a failed spawn is never memoised, so the next
+poll retries.
+
+What the pane shows: the verdict with its relative age, actions against the 8 slots, total
+against the cap as a meter (amber from 75% of the cap, red once over it), the execution id,
+the trace root with a copy button, a badge when newer actions have landed after this receipt,
+the paste-able `zkagent verify …` command that re-checks this very run (written against
+`$HERMES_HOME/plugin-data/zkagent-attest/…`, so the backend never emits an absolute path), and
+the slot picker that reports whether one disclosure path still verifies.
 
 ## Requirements
 
 - **zkagent**, the CLI (Rust). Point `ZKAGENT_BIN` at a build, put `zkagent` on `PATH`, or
   let the plugin fetch it: when `zkagent_status` finds no binary it runs
-  `scripts/install-zkagent.py` — pinned version, pinned sha256 — into `~/.local/bin`, then
-  says so in its output. Set `ZKAGENT_AUTOINSTALL=0` to forbid that. This plugin does not
+  `scripts/install-zkagent.py` — pinned version, pinned sha256 — into the plugin's own
+  `<plugin-data>/bin` (never onto your `PATH`), then says so in its output. Run by hand, the
+  installer's default destination is `~/.local/bin`. Set `ZKAGENT_AUTOINSTALL=0` to forbid that. This plugin does not
   bundle a binary: the catalog forbids shipping compiled payloads, and a checksum-pinned
   download from the upstream release is the honest alternative.
 - No Python dependencies. Standard library only.

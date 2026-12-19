@@ -177,6 +177,17 @@ def check_guard_tests(result: Result) -> None:
     result.add("guard tests", code == 0 and "OK" in out, tail[:90])
 
 
+def check_dashboard_tests(result: Result) -> None:
+    """The Desktop pane's backend: the verify memo and the relative verify command.
+
+    No binary needed (the one subprocess is replaced by a counter), so like the guard tests
+    this gate can never be skipped.
+    """
+    code, out = run([sys.executable, str(ROOT / "tests" / "test_dashboard.py")], timeout=300)
+    tail = [line for line in out.strip().splitlines() if line][-1] if out.strip() else ""
+    result.add("dashboard tests", code == 0 and "OK" in out, tail[:90])
+
+
 def check_hermes_gates(result: Result) -> None:
     if not shutil.which("hermes"):
         result.skip("hermes validate", "no hermes CLI on this machine")
@@ -210,6 +221,7 @@ def main() -> int:
     check_artifact_shapes(result)
     check_version(result)
     check_guard_tests(result)
+    check_dashboard_tests(result)
     check_smoke(result, None if args.no_binary else args.binary)
     check_hermes_gates(result)
     return result.report()

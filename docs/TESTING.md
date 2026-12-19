@@ -77,6 +77,21 @@ These exist because `tests/smoke.py` stayed green with the guards deleted. Every
 fails against the pre-fix module, which is the only reason to trust them. `scripts/check.py`
 runs this gate unconditionally, and CI runs both suites.
 
+## 3b. Does the pane's backend hold up?
+
+```bash
+python3 tests/test_dashboard.py
+```
+
+Seven tests, no binary and no Hermes: `_run_verify` is the one subprocess, so it is replaced
+by a counter. The verify memo must run the binary once over unchanged artifacts and again
+when any input changes (a rewritten receipt, a new disclosure, a replaced binary); an
+unavailable binary must NOT be cached, because the next poll has to retry; the cached result
+must be handed out as a copy; and `/latest` must expose a paste-able verify command written
+against `$HERMES_HOME` with no absolute path anywhere in the payload. The pane's own poll is
+`refetchInterval: 30000`, `refetchIntervalInBackground: false` — a background window costs
+nothing.
+
 ## 4. Does it work where a user will run it?
 
 ```bash

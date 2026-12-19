@@ -23,6 +23,7 @@ import {
   GlyphSpinner,
   host,
   icons,
+  relativeTime,
   Tip,
   cn,
   usePluginI18n,
@@ -34,14 +35,39 @@ import { jsx, jsxs } from 'react/jsx-runtime'
 
 const ID = 'zkagent-attest'
 
-function Row({ label, children }) {
+function Row({ label, title, children }) {
   return jsxs('div', {
     className: 'flex items-baseline justify-between gap-3',
     children: [
       jsx('span', { className: 'shrink-0 text-(--ui-text-tertiary)', children: label }),
-      jsx('span', { className: 'min-w-0 truncate text-right tabular-nums text-(--ui-text-primary)', children })
+      jsx('span', { className: 'min-w-0 truncate text-right tabular-nums text-(--ui-text-primary)', title, children })
     ]
   })
+}
+
+/** Total against the cap as a one-line meter: the number stays the source of truth, the bar
+ *  makes "nearly spent" readable at a glance. Amber from 75% of the cap, red once over it. */
+function Spend({ total, cap, t }) {
+  const value = Number(total) || 0
+  const limit = Number(cap) || 0
+  const ratio = limit > 0 ? Math.max(0, Math.min(1, value / limit)) : 0
+  const tone = limit > 0 && value > limit ? 'bg-(--ui-danger)' : ratio >= 0.75 ? 'bg-(--ui-warning)' : 'bg-(--ui-accent)'
+
+  return jsxs('div', { className: 'flex flex-col gap-1', children: [
+    jsx(Row, { label: t('spentLabel'), children: t('spent', value, limit) }),
+    jsx('div', {
+      className: 'h-1 w-full overflow-hidden rounded-full bg-(--ui-bg-quaternary)',
+      role: 'progressbar',
+      'aria-label': t('spentLabel'),
+      'aria-valuemin': 0,
+      'aria-valuemax': limit,
+      'aria-valuenow': value,
+      children: jsx('div', {
+        className: cn('h-full rounded-full transition-[width] duration-300', tone),
+        style: { width: `${Math.round(ratio * 100)}%` }
+      })
+    })
+  ] })
 }
 
 function shortRoot(root) {
@@ -110,7 +136,10 @@ function Disclosure({ ctx, run, scope, slot, t }) {
     queryFn: () => ctx.rest(`/disclosure?index=${slot}`),
     enabled: slot !== null,
     retry: 0,
-    staleTime: 2000
+    // A disclosure artifact is written once; the backend memoises the verify, so this only
+    // decides how often the pane asks again about a file that cannot have changed.
+    staleTime: 15000,
+    refetchOnWindowFocus: false
   })
 
   if (slot === null) {
@@ -159,19 +188,28 @@ function Attestation({ ctx, data, scope, t }) {
   const actions = Number(run.actions) || 0
   const activeSlot = slot !== null && slot < actions ? slot : null
   const disclosed = Array.isArray(data.disclosed) ? data.disclosed : []
+  const pending = Number(data.pending_actions) || 0
 
   return jsxs('div', { className: 'flex flex-col gap-3', children: [
     jsxs('div', { className: 'flex flex-col gap-1', children: [
-      jsx(VerdictBadge, { verdict: run.verdict }),
+      jsxs('div', { className: 'flex items-center gap-2', children: [
+        jsx(VerdictBadge, { verdict: run.verdict }),
+        run.at ? jsx('span', { className: 'text-[0.6875rem] text-(--ui-text-quaternary)', children: relativeTime(run.at * 1000) }) : null
+      ] }),
       run.reason && jsx('div', { className: 'text-[0.6875rem] text-(--ui-text-secondary)', children: run.reason }),
-      jsx(Recheck, { recheck: data.recheck, t })
+      jsx(Recheck, { recheck: data.recheck, t }),
+      pending > 0 && jsx('div', { className: 'pt-0.5', children: jsx(Badge, { variant: 'warn', size: 'xs', children: t('pendingBadge', pending) }) })
     ] }),
 
     jsxs('div', { className: 'flex flex-col gap-1', children: [
       jsx(Row, { label: t('actionsLabel'), children: t('actions', actions, data.slots) }),
-      jsx(Row, { label: t('spentLabel'), children: t('spent', run.total, run.cap) }),
+      jsx(Spend, { total: run.total, cap: run.cap, t }),
       jsx(Row, { label: t('executionLabel'), children: run.execution_id ?? '—' }),
-      jsx(Row, { label: t('whenLabel'), children: run.at ? fmtDateTime.format(new Date(run.at * 1000)) : '—' })
+      jsx(Row, {
+        label: t('whenLabel'),
+        title: run.at ? fmtDateTime.format(new Date(run.at * 1000)) : undefined,
+        children: run.at ? relativeTime(run.at * 1000) : '—'
+      })
     ] }),
 
     jsxs('div', { className: 'flex flex-col gap-1', children: [
@@ -190,6 +228,19 @@ function Attestation({ ctx, data, scope, t }) {
           label: t('copyRoot'),
           side: 'left'
         })
+      ] })
+    ] }),
+
+    data.verify_command && jsxs('div', { className: 'flex flex-col gap-1', children: [
+      jsx('div', { className: 'text-[0.6875rem] text-(--ui-text-tertiary)', children: t('verifyYourself') }),
+      jsxs('div', { className: 'flex items-center gap-1', children: [
+        jsx('code', {
+          className: 'min-w-0 flex-1 truncate text-[0.6875rem] text-(--ui-text-quaternary)',
+          style: { fontFamily: 'var(--font-mono, monospace)' },
+          title: data.verify_command,
+          children: data.verify_command
+        }),
+        jsx(CopyButton, { appearance: 'icon', buttonSize: 'icon-xs', text: data.verify_command, label: t('copyCommand'), side: 'left' })
       ] })
     ] }),
 
@@ -214,10 +265,12 @@ function ZkagentPane({ ctx }) {
   const latest = useQuery({
     queryKey: [ID, 'latest', scope],
     queryFn: () => ctx.rest('/latest'),
-    // A receipt changes only when an attestation runs; a slow poll keeps the pane honest
-    // without turning the panel into a load generator.
-    refetchInterval: 15000,
-    staleTime: 5000,
+    // A receipt changes only when an attestation runs. The backend memoises the verify on
+    // the artifacts' signature, so a poll is a JSON read until something really changed;
+    // 30s keeps the pane honest without asking at all while the window is in the background.
+    refetchInterval: 30000,
+    refetchIntervalInBackground: false,
+    staleTime: 15000,
     retry: 1
   })
 
@@ -281,6 +334,9 @@ export default {
         whenLabel: 'Completed',
         traceRoot: 'Trace root',
         copyRoot: 'Copy the trace root',
+        pendingBadge: n => `${n} new action(s) since this receipt`,
+        verifyYourself: 'Verify it yourself',
+        copyCommand: 'Copy the verify command',
         copyDigest: 'Copy the disclosed digest',
         rechecked: 're-checked now:',
         recheckUnavailable: error => `live re-check unavailable — ${error}`,
