@@ -16,12 +16,13 @@ Everything about the hackathon entry, so nobody has to reconstruct it from chat.
 ## Where it stands
 
 ```
-catalog PR   OPEN · one file changed (plugin-catalog/zkagent-attest.yaml)
+catalog PR   NousResearch/hermes-agent#149603 — MERGED 2026-11-30 (0.5.9, pinned by e67adfe)
+pin bump     NousResearch/hermes-agent#173386 — OPEN (0.6.0, pinned by 01dcbde)
 triaged      alt-glitch (Nous Research): comp/plugins, P3, type/docs, tool/mcp
 review       2026-11-10  CHANGES_REQUESTED by teknium1 (two blockers, one recommendation)
 reminder     2026-11-26  "no new commit or reply in 7 days and we close it"
 answered     2026-11-27  both blockers fixed, re-pinned to e67adfe (0.5.9)
-merged       no
+merged       2026-11-30  #149603 merged — zkagent-attest is in the catalog
 ```
 
 Nothing is blocked on our side: the entry parses, every image resolves at the pinned commit, and the
@@ -41,10 +42,11 @@ Full detail in `CHANGELOG.md` under 0.5.9 and in the reply on the PR.
 ## What is behind the pin
 
 ```
-plugin       0.5.9, pinned by sha e67adfe
+plugin       0.5.9, pinned by sha e67adfe   (what the catalog entry installs today)
+master       0.6.0 at 01dcbde              (pin-bump PR #173386)
 zkagent      0.4.1+2026-11-08, format 3, 7,442 constraints, checksum-pinned release
-gates        10/10: secrets, binaries, manifest, docs, artifact shapes, version, guards, smoke, validate, doctor
-tests        19 guard tests · 24 leaderboard tests · 156 library tests
+gates        11/11: secrets, binaries, manifest, docs, artifact shapes, version, guards, dashboard, smoke, validate, doctor
+tests        19 guard tests · 7 dashboard tests · 24 leaderboard tests · 156 library tests
 ```
 
 ## If a maintainer asks for a change
