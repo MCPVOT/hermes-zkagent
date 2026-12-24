@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.3
+
+### The mark
+
+- redrew the **ZK** monogram at 24 braille columns (DejaVu Sans Bold): even stroke weight,
+  centred under the emblem, and inked in `--ui-accent-secondary` so the emblem and the
+  monogram read as two steps of the same palette.
+
 ## 0.7.2
 
 ### Fine tuning

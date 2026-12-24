@@ -5,7 +5,7 @@
 **Your agent's transcript is a claim. This plugin turns it into a receipt a third party can check.**
 
 [![gates](https://github.com/MCPVOT/hermes-zkagent/actions/workflows/check.yml/badge.svg)](https://github.com/MCPVOT/hermes-zkagent/actions/workflows/check.yml)
-![plugin](https://img.shields.io/badge/plugin-0.7.2-blue)
+![plugin](https://img.shields.io/badge/plugin-0.7.3-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![zkagent](https://img.shields.io/badge/zkagent-0.4.0%2B2026--11--08-blueviolet)
 
@@ -33,10 +33,12 @@ you reveal exactly one, with the Merkle path that places it in the attested set.
     ⠉⠉⠛⠛⠛⠛⠛⠛⠛⠛⠛⠉⠉⠁   ⡆⢠⡀   ⠉⠉⠛⠛⠛⠛⠛⠛⠛⠛⠛⠉⠉
                ⠸⡇     ⠈⠓⠒⠒⢒⣦
 
-      ⠿⠿⠿⠿⠿⣿⣿⣿⠇ ⢸⣿⣿ ⢀⣴⣿⡿⠋⠁
-         ⣠⣾⣿⠟⠁  ⢸⣿⣿⣶⣿⠟⠉
-       ⣠⣾⣿⠟⠁    ⢸⣿⣿⠻⣿⣷⣄⡀
-      ⣾⣿⣿⣷⣶⣶⣶⣶⡆ ⢸⣿⣿ ⠈⠙⢿⣿⣦⣀
+          ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿  ⢸⣿⣿⡇  ⣠⣾⣿⣿⠟⠁
+           ⠉⠉⠉⠉⠉⣩⣿⣿⡿⠋  ⢸⣿⣿⡇⣠⣾⣿⣿⠟⠁
+               ⢀⣼⣿⣿⠟    ⢸⣿⣿⣿⣿⣿⠟⠁
+              ⣰⣿⣿⡿⠁     ⢸⣿⣿⡿⣿⣿⣷⣄
+           ⢠⣾⣿⣿⣋⣀⣀⣀⣀⣀⡀ ⢸⣿⣿⡇⠈⠻⣿⣿⣷⣄
+          ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇ ⢸⣿⣿⡇  ⠈⠻⣿⣿⣷⣄
 </pre></p>
 
 The braille mark above is what the Desktop pane draws at the top (`desktop/plugin.js`): the

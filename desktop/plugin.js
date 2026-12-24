@@ -48,11 +48,16 @@ const SEAL = [
   '⠈⠻⢿⣿⣿⣦⣤⣤⣀⣀⣀⣀⣀⣀⣤⣤⣶⣿⣿⡿⠟⠋⠁⠘⠿⣿⣿⣷⣦⣤⣄⣀⣀⣀⣀⣀⣠⣤⣴⣾⣿⡿⠟⠋',
   '    ⠉⠉⠛⠛⠛⠛⠛⠛⠛⠛⠛⠉⠉⠁   ⡆⢠⡀   ⠉⠉⠛⠛⠛⠛⠛⠛⠛⠛⠛⠉⠉',
   '               ⠸⡇     ⠈⠓⠒⠒⢒⣦',
-  '',
-  '      ⠿⠿⠿⠿⠿⣿⣿⣿⠇ ⢸⣿⣿ ⢀⣴⣿⡿⠋⠁',
-  '         ⣠⣾⣿⠟⠁  ⢸⣿⣿⣶⣿⠟⠉',
-  '       ⣠⣾⣿⠟⠁    ⢸⣿⣿⠻⣿⣷⣄⡀',
-  '      ⣾⣿⣿⣷⣶⣶⣶⣶⡆ ⢸⣿⣿ ⠈⠙⢿⣿⣦⣀',
+]
+
+// The ZK monogram under the emblem — 24 columns of braille, centred on the seal.
+const SEAL_ZK = [
+  '          ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿  ⢸⣿⣿⡇  ⣠⣾⣿⣿⠟⠁',
+  '           ⠉⠉⠉⠉⠉⣩⣿⣿⡿⠋  ⢸⣿⣿⡇⣠⣾⣿⣿⠟⠁',
+  '               ⢀⣼⣿⣿⠟    ⢸⣿⣿⣿⣿⣿⠟⠁',
+  '              ⣰⣿⣿⡿⠁     ⢸⣿⣿⡿⣿⣿⣷⣄',
+  '           ⢠⣾⣿⣿⣋⣀⣀⣀⣀⣀⡀ ⢸⣿⣿⡇⠈⠻⣿⣿⣷⣄',
+  '          ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇ ⢸⣿⣿⡇  ⠈⠻⣿⣿⣷⣄',
 ]
 
 function Label({ children }) {
@@ -82,6 +87,12 @@ function Seal({ t }) {
       className: 'm-0 select-none whitespace-pre text-center text-(--ui-accent)',
       style: { ...MONO, fontSize: '8px', lineHeight: '1.04', letterSpacing: 0, textShadow: '0 0 14px var(--ui-accent)' },
       children: SEAL.join('\n')
+    }),
+    jsx('pre', {
+      'aria-hidden': true,
+      className: 'm-0 select-none whitespace-pre text-center text-(--ui-accent-secondary)',
+      style: { ...MONO, fontSize: '8px', lineHeight: '1.04', letterSpacing: 0 },
+      children: SEAL_ZK.join('\n')
     }),
     jsx('div', { className: 'h-px w-16 bg-(--ui-accent)' }),
     t && jsx('div', { className: 'text-[0.5625rem] font-semibold uppercase tracking-[0.3em] text-(--ui-text-quaternary)', children: t('sealCaption') })
