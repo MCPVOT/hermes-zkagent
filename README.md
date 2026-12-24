@@ -5,7 +5,7 @@
 **Your agent's transcript is a claim. This plugin turns it into a receipt a third party can check.**
 
 [![gates](https://github.com/MCPVOT/hermes-zkagent/actions/workflows/check.yml/badge.svg)](https://github.com/MCPVOT/hermes-zkagent/actions/workflows/check.yml)
-![plugin](https://img.shields.io/badge/plugin-0.6.0-blue)
+![plugin](https://img.shields.io/badge/plugin-0.7.0-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![zkagent](https://img.shields.io/badge/zkagent-0.4.0%2B2026--11--08-blueviolet)
 
@@ -205,6 +205,12 @@ written once, so the ~11 ms verification is paid once per run, not once per poll
 polls every 30 s (not in the background) and every poll is a JSON read until something on
 disk actually changes. A missing binary or a failed spawn is never memoised, so the next
 poll retries.
+
+The pane is drawn as a receipt strip in the Subomnia idiom: a braille seal (the same mark the
+Omarchy screensaver shows) in the theme accent, monospace figures, and theme-token colour only
+(`var(--ui-*)`), so it reskins with every Hermes theme and hardcodes no colour. The verdict is
+the headline row (a dot in the verdict's ink, the word, the age) and the spend is the hero
+figure — the total in large tabular numerals beside the cap, a percentage, and the meter.
 
 What the pane shows: the verdict with its relative age, actions against the 8 slots, total
 against the cap as a meter (amber from 75% of the cap, red once over it), the execution id,

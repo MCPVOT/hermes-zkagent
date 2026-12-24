@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.7.0
+
+### The pane, redrawn
+
+- the Desktop pane now carries the Subomnia receipt strip: a braille seal (the same mark the
+  Omarchy screensaver shows) drawn in the theme accent, monospace figures, and theme-token
+  colour only — it reskins with every theme and hardcodes no colour.
+- the verdict is a headline row: a dot in the verdict's ink, the word, the age — with the
+  reason, the live re-check and the pending badge stacked beneath.
+- the spend is the pane's hero figure: `total` in large tabular numerals next to the cap,
+  the percentage on the right, and the meter beneath it (accent, amber from 75%, red over).
+- the trace root and the `zkagent verify …` recipe now sit in framed copy blocks.
+- the receipt's DSL shows a `Policy expires` row when the policy has an expiry.
+- the slot picker is a fixed 8-column grid; disclosed slots carry a dot, the selected slot an
+  accent ring.
+
 ## 0.6.0
 
 ### Performance
