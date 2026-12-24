@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.1
+
+### The seal
+
+- the braille seal now carries the **ZK** monogram under the emblem (20 columns of braille,
+  DejaVu Sans Bold, centred), so the pane reads as the zkagent mark, not only the Subomnia one.
+
 ## 0.7.0
 
 ### The pane, redrawn
