@@ -5,7 +5,7 @@
 **Your agent's transcript is a claim. This plugin turns it into a receipt a third party can check.**
 
 [![gates](https://github.com/MCPVOT/hermes-zkagent/actions/workflows/check.yml/badge.svg)](https://github.com/MCPVOT/hermes-zkagent/actions/workflows/check.yml)
-![plugin](https://img.shields.io/badge/plugin-0.7.1-blue)
+![plugin](https://img.shields.io/badge/plugin-0.7.2-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![zkagent](https://img.shields.io/badge/zkagent-0.4.0%2B2026--11--08-blueviolet)
 
@@ -22,6 +22,25 @@ you reveal exactly one, with the Merkle path that places it in the attested set.
   what it lists, not that it lists everything. Said in one line, here and in `docs/`.
 - **no bundled binary.** The plugin is Python source; the prover arrives from a checksum-pinned
   release, so what you install is the artifact that was tested.
+
+## The seal
+
+<p align="center"><pre>
+     ⣀⣀⣀⣠⣤⣤⣤⣤⣀⣀⣀⡀⠛⠓⠒⠒⢲⡶⠖⠒⠒⠒⢒⣒⣀⣀⣠⣤⣤⣤⣄⣀⣀⣀
+⢀⣤⣶⣿⣿⡿⠿⠛⠛⠛⠛⠛⠛⠛⠻⠿⣿⣿⣶⣦⣄ ⣀⣤⣴⣶⣿⣿⠿⠟⠛⠛⠛⠛⠛⠛⠛⠻⢿⣿⣿⣶⣤⡀
+⣿⣿⣿⣿⡇⠠⠤⠤⠤⠤⠒   ⠈  ⠈⢉⣩⣷⣾⣿⡿⠟⣋⠉ ⢀⣀⣀⣀⣀⡠⠤⠤⠤⠤⠄⠈⣿⣿⣿⣿
+⠈⠻⢿⣿⣿⣦⣤⣤⣀⣀⣀⣀⣀⣀⣤⣤⣶⣿⣿⡿⠟⠋⠁⠘⠿⣿⣿⣷⣦⣤⣄⣀⣀⣀⣀⣀⣠⣤⣴⣾⣿⡿⠟⠋
+    ⠉⠉⠛⠛⠛⠛⠛⠛⠛⠛⠛⠉⠉⠁   ⡆⢠⡀   ⠉⠉⠛⠛⠛⠛⠛⠛⠛⠛⠛⠉⠉
+               ⠸⡇     ⠈⠓⠒⠒⢒⣦
+
+      ⠿⠿⠿⠿⠿⣿⣿⣿⠇ ⢸⣿⣿ ⢀⣴⣿⡿⠋⠁
+         ⣠⣾⣿⠟⠁  ⢸⣿⣿⣶⣿⠟⠉
+       ⣠⣾⣿⠟⠁    ⢸⣿⣿⠻⣿⣷⣄⡀
+      ⣾⣿⣿⣷⣶⣶⣶⣶⡆ ⢸⣿⣿ ⠈⠙⢿⣿⣦⣀
+</pre></p>
+
+The braille mark above is what the Desktop pane draws at the top (`desktop/plugin.js`): the
+Subomnia emblem with the ZK monogram underneath. Plain text: [`docs/assets/seal.txt`](docs/assets/seal.txt).
 
 ## One picture
 

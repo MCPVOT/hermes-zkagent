@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.2
+
+### Fine tuning
+
+- the pane is 320px wide, and the seal carries a small `zkagent attest` caption under its rule.
+- the meter draws a hairline tick at 75% — the point where it turns amber — so the threshold is
+  visible before it fires.
+
 ## 0.7.1
 
 ### The seal

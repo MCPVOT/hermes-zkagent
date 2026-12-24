@@ -75,7 +75,7 @@ function Row({ label, title, mono, children }) {
 }
 
 /** The receipt's seal: a braille mark in the accent ink, quiet and static. */
-function Seal() {
+function Seal({ t }) {
   return jsxs('div', { className: 'flex flex-col items-center gap-2 pt-1', children: [
     jsx('pre', {
       'aria-hidden': true,
@@ -83,7 +83,8 @@ function Seal() {
       style: { ...MONO, fontSize: '8px', lineHeight: '1.04', letterSpacing: 0, textShadow: '0 0 14px var(--ui-accent)' },
       children: SEAL.join('\n')
     }),
-    jsx('div', { className: 'h-px w-16 bg-(--ui-accent)' })
+    jsx('div', { className: 'h-px w-16 bg-(--ui-accent)' }),
+    t && jsx('div', { className: 'text-[0.5625rem] font-semibold uppercase tracking-[0.3em] text-(--ui-text-quaternary)', children: t('sealCaption') })
   ] })
 }
 
@@ -109,17 +110,25 @@ function Meter({ total, cap, t }) {
         children: over ? t('overCap', pct) : pct === null ? '—' : `${pct}%`
       })
     ] }),
-    jsx('div', {
+    jsxs('div', {
       className: 'relative h-1.5 w-full overflow-hidden rounded-sm bg-(--ui-bg-quaternary)',
       role: 'progressbar',
       'aria-label': t('spentLabel'),
       'aria-valuemin': 0,
       'aria-valuemax': limit,
       'aria-valuenow': value,
-      children: jsx('div', {
-        className: 'h-full rounded-sm transition-[width] duration-300',
-        style: { width: `${Math.round(ratio * 100)}%`, backgroundColor: ink }
-      })
+      children: [
+        jsx('div', {
+          className: 'h-full rounded-sm transition-[width] duration-300',
+          style: { width: `${Math.round(ratio * 100)}%`, backgroundColor: ink }
+        }),
+        // the 75% mark: where the meter turns amber, so the warning is visible before it fires
+        jsx('div', {
+          'aria-hidden': true,
+          className: 'pointer-events-none absolute inset-y-0 w-px bg-(--ui-bg-editor)',
+          style: { left: '75%' }
+        })
+      ]
     })
   ] })
 }
@@ -282,7 +291,7 @@ function Attestation({ ctx, data, scope, t }) {
   const expires = policy && Number(policy.expires_at) > 0 ? Number(policy.expires_at) : null
 
   return jsxs('div', { className: 'flex flex-col gap-3', children: [
-    jsx(Seal),
+    jsx(Seal, { t }),
     jsx(Verdict, { run, recheck: data.recheck, pending, t }),
 
     jsxs('div', { className: 'flex flex-col gap-1.5', children: [
@@ -380,7 +389,7 @@ function ZkagentPane({ ctx }) {
     ] })
   } else if (!latest.data?.attested) {
     body = jsxs('div', { className: 'flex flex-col gap-3', children: [
-      jsx(Seal),
+      jsx(Seal, { t }),
       jsx(EmptyState, {
         title: t('emptyTitle'),
         description: jsx('span', { children: t('emptyBody', latest.data?.pending_actions ?? 0) }),
@@ -401,6 +410,7 @@ export default {
     ctx.i18n.register({
       en: {
         title: 'zkagent receipt',
+        sealCaption: 'zkagent attest',
         refresh: 'Re-read the latest attestation',
         loading: 'Reading the latest receipt',
         unreachable: 'The receipt backend did not answer',
@@ -442,7 +452,7 @@ export default {
       id: 'attestation',
       area: 'panes',
       title: 'zkagent receipt',
-      data: { placement: 'right', width: '300px' },
+      data: { placement: 'right', width: '320px' },
       render: () => jsx(ZkagentPane, { ctx })
     })
   }
