@@ -5,9 +5,9 @@
 **Your agent's transcript is a claim. This plugin turns it into a receipt a third party can check.**
 
 [![gates](https://github.com/MCPVOT/hermes-zkagent/actions/workflows/check.yml/badge.svg)](https://github.com/MCPVOT/hermes-zkagent/actions/workflows/check.yml)
-![plugin](https://img.shields.io/badge/plugin-0.7.3-blue)
+![plugin](https://img.shields.io/badge/plugin-0.7.4-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
-![zkagent](https://img.shields.io/badge/zkagent-0.4.0%2B2026--11--08-blueviolet)
+![zkagent](https://img.shields.io/badge/zkagent-0.4.1%2B2026--11--08-blueviolet)
 
 Every tool call is recorded with its cost and a digest of its arguments. The session is proved to
 have stayed inside a policy cap you signed, and the receipt publishes **totals only**: the action
@@ -48,16 +48,11 @@ Subomnia emblem with the ZK monogram underneath. Plain text: [`docs/assets/seal.
 
 <picture>
   <source media="(max-width: 600px)" srcset="assets/infographic-portrait.png">
-  <img src="assets/infographic.png" alt="record → attest → verify → disclose, with a tampered proof rejected">
+  <img src="assets/infographic.png" alt="record → attest → verify → disclose, with a tampered proof rejected" width="100%">
 </picture>
 
 Four steps, and the branch that matters: a single changed byte turns `accept` into `reject` with
 `public_input_mismatch` and exit 1. The portrait version is what renders on a phone.
-
-<img src="assets/infographic.png" alt="record → attest → verify → disclose, with a tampered proof rejected" width="100%">
-
-Four steps, and the branch that matters: a single changed byte turns `accept` into `reject` with
-`public_input_mismatch` and exit 1.
 
 Mermaid diagrams for the sequence, the verdict states and the file ownership live in
 [docs/DIAGRAMS.md](docs/DIAGRAMS.md) — they render on GitHub and in any markdown viewer that
@@ -101,7 +96,7 @@ the ledger is agent-authored, so a receipt is not a complete account of what an 
 ## Try it in 60 seconds
 
 ```bash
-python3 scripts/install-zkagent.py                 # pinned v0.4.0+2026-11-08, sha256 verified
+python3 scripts/install-zkagent.py                 # pinned v0.4.1+2026-11-08, sha256 verified
 hermes plugins install MCPVOT/hermes-zkagent       # then: hermes plugins enable zkagent-attest
 # start a NEW Hermes session: the hook reloads now, the four tools load at session start
 #   zkagent_status {}                  -> which binary, how many actions are pending
@@ -127,7 +122,7 @@ python3 tests/smoke.py
 | verify | ~11 ms, stateless |
 | proof artifact | 128 B compressed, 2.3 KB as the CLI's JSON with its public inputs |
 | receipt | 199 B: totals, action count, time, chain, execution id, trace root |
-| tests | 156 across the CLI repo, including the negative controls (over-cap, expired, tampered, wrong key), plus 10 failure-path guard tests in `tests/test_guards.py` and 7 dashboard-backend tests in `tests/test_dashboard.py` here |
+| tests | 156 across the CLI repo, including the negative controls (over-cap, expired, tampered, wrong key), plus 19 failure-path guard tests in `tests/test_guards.py` and 7 dashboard-backend tests in `tests/test_dashboard.py` here |
 
 **Read next:** [Constitution](CONSTITUTION.md) (the eight non-negotiables) ·
 [Architecture](docs/ARCHITECTURE.md) (data flow, files, failure modes) ·
@@ -139,14 +134,14 @@ python3 tests/smoke.py
 ## Install
 
 ```bash
-python3 scripts/install-zkagent.py               # pinned v0.4.0+2026-11-08, sha256 verified
+python3 scripts/install-zkagent.py               # pinned v0.4.1+2026-11-08, sha256 verified
 hermes plugins install MCPVOT/hermes-zkagent     # then: hermes plugins enable zkagent-attest
 python3 scripts/check.py                         # secrets, binaries, manifest, smoke, hermes gates
 ```
 
 ```
 agent works ──▶ tool calls recorded ──▶ policy signed ──▶ Groth16 proof ──▶ ACCEPT / REJECT
-                                          (caps)                            (254-byte receipt)
+                                          (caps)                            (199-byte receipt)
 ```
 
 ## What you get

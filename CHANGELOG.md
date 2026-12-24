@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.4
+
+### Faster polling, honest docs
+
+- `/latest` memoises its two file reads (`state.json`, `pending.jsonl`) on `(mtime_ns, size)`:
+  a poll is two `stat`s until an attestation or the hook writes a line. Measured with a
+  5,000-line pending log: 0.41 → 0.13 ms per call (≈3.2×). The signature moves on every
+  append, so the pending count is never stale.
+- README: removed the duplicated "One picture" block (a second full-width `<img>` and a
+  repeated paragraph), corrected the receipt size (199 B, said 254), the guard-test count
+  (19, said 10) and the pinned zkagent version (0.4.1, said 0.4.0) in the badge and both
+  install lines; same version fix in `docs/DEMO.md` and `docs/CATALOG-PR.md`.
+
 ## 0.7.3
 
 ### The mark

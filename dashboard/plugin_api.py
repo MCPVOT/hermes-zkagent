@@ -69,8 +69,34 @@ def _read_json(path: Path) -> Optional[dict]:
     return data if isinstance(data, dict) else None
 
 
+# The pane polls `/latest` on a timer, and nothing on disk changes between attestations.
+# Both reads below are therefore memoised on the file's (mtime_ns, size): a poll is two
+# stats until an attestation writes state.json or the hook appends a line.
+_STATE_MEMO: dict[str, Any] = {"sig": None, "state": {}}
+_PENDING_MEMO: dict[str, Any] = {"sig": None, "count": 0}
+
+
+def _file_sig(path: Path) -> Optional[tuple[int, int]]:
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return (stat.st_mtime_ns, stat.st_size)
+
+
 def _state() -> dict:
-    return _read_json(_data_dir() / "state.json") or {}
+    path = _data_dir() / "state.json"
+    sig = _file_sig(path)
+    if sig is None:
+        _STATE_MEMO["sig"] = None
+        _STATE_MEMO["state"] = {}
+        return {}
+    if _STATE_MEMO["sig"] == sig:
+        return dict(_STATE_MEMO["state"])
+    data = _read_json(path) or {}
+    _STATE_MEMO["sig"] = sig
+    _STATE_MEMO["state"] = data
+    return dict(data)
 
 
 def _runs(state: Mapping[str, Any]) -> list[dict]:
@@ -80,12 +106,25 @@ def _runs(state: Mapping[str, Any]) -> list[dict]:
 
 def _pending_count() -> int:
     """Rows the next attestation would consume: one line per recorded tool call in
-    ``pending.jsonl`` (0.1.0 kept them inline in ``state.json``; this pane does not migrate)."""
+    ``pending.jsonl`` (0.1.0 kept them inline in ``state.json``; this pane does not migrate).
+    Memoised on the file's (mtime_ns, size) — the hook appends to it, so the signature moves
+    on every recorded call and the count is never stale."""
+    path = _data_dir() / "pending.jsonl"
+    sig = _file_sig(path)
+    if sig is None:
+        _PENDING_MEMO["sig"] = None
+        _PENDING_MEMO["count"] = 0
+        return 0
+    if _PENDING_MEMO["sig"] == sig:
+        return int(_PENDING_MEMO["count"])
     try:
-        text = (_data_dir() / "pending.jsonl").read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8")
     except OSError:
         return 0
-    return sum(1 for line in text.splitlines() if line.strip())
+    count = sum(1 for line in text.splitlines() if line.strip())
+    _PENDING_MEMO["sig"] = sig
+    _PENDING_MEMO["count"] = count
+    return count
 
 
 def _run_dir(run: Mapping[str, Any]) -> Optional[Path]:
