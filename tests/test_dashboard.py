@@ -149,5 +149,37 @@ class TestLatestPayload(DashboardCase):
         self.assertIsNone(payload["run_name"])
 
 
+class TestFileMemo(DashboardCase):
+    def test_state_is_read_once_until_its_signature_moves(self):
+        reads = []
+        real = self.m._read_json
+
+        def counting(path):
+            reads.append(path.name)
+            return real(path)
+
+        self.m._read_json = counting
+        self.m._state()
+        self.m._state()
+        self.assertEqual(reads.count("state.json"), 1, "a poll must not re-parse an unchanged state.json")
+        state = json.loads((self.plugin_dir / "state.json").read_text())
+        state["note"] = "changed"
+        (self.plugin_dir / "state.json").write_text(json.dumps(state))
+        self.m._state()
+        self.assertEqual(reads.count("state.json"), 2, "a rewritten state.json must be re-read")
+
+    def test_pending_count_tracks_appends(self):
+        self.assertEqual(self.m._pending_count(), 1)
+        with open(self.plugin_dir / "pending.jsonl", "a") as handle:
+            handle.write(json.dumps({"tool": "terminal"}) + "\n")
+        self.assertEqual(self.m._pending_count(), 2, "an appended row must change the count")
+
+    def test_missing_state_returns_empty_and_recovers(self):
+        (self.plugin_dir / "state.json").unlink()
+        self.assertEqual(self.m._state(), {})
+        (self.plugin_dir / "state.json").write_text(json.dumps({"runs": []}))
+        self.assertEqual(self.m._state(), {"runs": []})
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
