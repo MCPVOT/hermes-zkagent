@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.5
+
+### Security hardening
+
+- the plugin's own files are now written `0600` (state, session index, replay guard, pending
+  ledger) instead of inheriting the umask — a sibling user on a shared machine could
+  previously read the ledger. The directory and `ledger.lock` were already `0600`.
+
 ## 0.7.4
 
 ### Faster polling, honest docs

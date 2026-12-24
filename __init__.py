@@ -214,6 +214,7 @@ def _save_state(state: dict) -> None:
     path = _state_path()
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(state, indent=2, sort_keys=True), encoding="utf-8")
+    os.chmod(tmp, 0o600)  # private to the user: never rely on the umask for session state
     os.replace(tmp, path)
     _cache_params(state)
 
@@ -503,6 +504,7 @@ def _write_ledger(rows: list[dict]) -> None:
     with open(tmp, "wb") as handle:
         for row in rows:
             handle.write(_row_line(row))
+    os.chmod(tmp, 0o600)
     os.replace(tmp, path)
 
 
@@ -731,6 +733,7 @@ def _write_session(runs: Sequence[Mapping[str, Any]]) -> dict:
     path = _session_path()
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(index, indent=2, sort_keys=True), encoding="utf-8")
+    os.chmod(tmp, 0o600)
     os.replace(tmp, path)
     return index
 
@@ -951,6 +954,7 @@ def _record_acceptance(kind: str, key: str, record: Mapping[str, Any]) -> tuple[
     tmp = path.with_suffix(".tmp")
     try:
         tmp.write_text(json.dumps(seen, indent=2, sort_keys=True), encoding="utf-8")
+        os.chmod(tmp, 0o600)
         os.replace(tmp, path)
         if kind == "executions":
             _bind_guard()
