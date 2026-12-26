@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.7
+
+### Pinned binary: zkagent 0.5.2+2026-12-25
+
+- `scripts/install-zkagent.py` now pins **v0.5.2+2026-12-25** with that release's
+  SHA256SUMS (was v0.4.1+2026-11-08): the binary carries `verify-session`, the
+  `zkagent ceremony` commands, the `future_receipt` reason code and the checked
+  session totals. README badge, install lines, DEMO.md, DIAGRAMS.md, SUBMISSION.md and
+  CATALOG-PR.md follow the pin.
+- smoke.py passes end to end against the pinned 0.5.2 linux binary (record, attest,
+  verify, tamper reject, disclose, replay, session accept/refuse, autofetch).
+
 ## 0.7.6
 
 ### The Omarchy bar, and Uninstall

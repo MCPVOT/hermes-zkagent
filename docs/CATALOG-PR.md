@@ -37,7 +37,7 @@ hermes plugins install zkagent-attest
 ```
 
 The plugin does not bundle a binary. On first use it runs the pinned installer,
-which downloads `zkagent` **v0.4.1+2026-11-08** from
+which downloads `zkagent` **v0.5.2+2026-12-25** from
 `MCPVOT/zkagent` releases, checks it against a sha256 compiled into the
 installer, and installs it to the Hermes cache. `ZKAGENT_BIN` overrides the
 path if you already have the binary.

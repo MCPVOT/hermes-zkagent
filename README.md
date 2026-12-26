@@ -5,9 +5,9 @@
 **Your agent's transcript is a claim. This plugin turns it into a receipt a third party can check.**
 
 [![gates](https://github.com/MCPVOT/hermes-zkagent/actions/workflows/check.yml/badge.svg)](https://github.com/MCPVOT/hermes-zkagent/actions/workflows/check.yml)
-![plugin](https://img.shields.io/badge/plugin-0.7.6-blue)
+![plugin](https://img.shields.io/badge/plugin-0.7.7-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
-![zkagent](https://img.shields.io/badge/zkagent-0.4.1%2B2026--11--08-blueviolet)
+![zkagent](https://img.shields.io/badge/zkagent-0.5.2%2B2026--12--25-blueviolet)
 
 Every tool call is recorded with its cost and a digest of its arguments. The session is proved to
 have stayed inside a policy cap you signed, and the receipt publishes **totals only**: the action
@@ -96,7 +96,7 @@ the ledger is agent-authored, so a receipt is not a complete account of what an 
 ## Try it in 60 seconds
 
 ```bash
-python3 scripts/install-zkagent.py                 # pinned v0.4.1+2026-11-08, sha256 verified
+python3 scripts/install-zkagent.py                 # pinned v0.5.2+2026-12-25, sha256 verified
 hermes plugins install MCPVOT/hermes-zkagent       # then: hermes plugins enable zkagent-attest
 # start a NEW Hermes session: the hook reloads now, the four tools load at session start
 #   zkagent_status {}                  -> which binary, how many actions are pending
@@ -134,7 +134,7 @@ python3 tests/smoke.py
 ## Install
 
 ```bash
-python3 scripts/install-zkagent.py               # pinned v0.4.1+2026-11-08, sha256 verified
+python3 scripts/install-zkagent.py               # pinned v0.5.2+2026-12-25, sha256 verified
 hermes plugins install MCPVOT/hermes-zkagent     # then: hermes plugins enable zkagent-attest
 python3 scripts/check.py                         # secrets, binaries, manifest, smoke, hermes gates
 ```
