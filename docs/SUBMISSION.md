@@ -45,7 +45,7 @@ Full detail in `CHANGELOG.md` under 0.5.9 and in the reply on the PR.
 ```
 plugin       0.6.0, pinned by sha 01dcbde   (what the catalog entry installs today)
 master       0.6.0 at 01dcbde              (tip)
-zkagent      0.4.1+2026-11-08, format 3, 7,442 constraints, checksum-pinned release
+zkagent      0.5.2+2026-12-25, format 3, 7,442 constraints, checksum-pinned release
 gates        11/11: secrets, binaries, manifest, docs, artifact shapes, version, guards, dashboard, smoke, validate, doctor
 tests        19 guard tests · 10 dashboard tests · 24 leaderboard tests · 156 library tests
 ```

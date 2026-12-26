@@ -23,14 +23,14 @@ import sys
 import urllib.request
 from pathlib import Path
 
-VERSION = "v0.4.1+2026-11-08"
+VERSION = "v0.5.2+2026-12-25"
 REPO = "MCPVOT/zkagent"
 
 # name -> sha256, from the release's SHA256SUMS
 ASSETS = {
-    "linux-x86_64": ("zkagent-linux-x86_64", "4f9d18b4ee9bbe4790a2b922fcf348a125937dd09a3322d8179842377ff2d5d5"),
-    "macos-aarch64": ("zkagent-macos-aarch64", "72f5a0635f6651cc7f5b4f685b4e5cf58bb5422b38cefd1e144adb0dd00c6db8"),
-    "windows-x86_64": ("zkagent-windows-x86_64.exe", "3c8f8823b87eb92634ffa80d15d5f5eac13a654e672d876ec21c8cf301fd79ab"),
+    "linux-x86_64": ("zkagent-linux-x86_64", "c355d513aae4ef2879f51c51ac998507445567f28ad4ed3e2f6abbeb1bc539df"),
+    "macos-aarch64": ("zkagent-macos-aarch64", "e8f6973d21a502288e744647e824fafd0b5d37b274487fc00b54d16758e02538"),
+    "windows-x86_64": ("zkagent-windows-x86_64.exe", "f85a6be349c67914e693478cf1647c32cf608e54a016fa69b60f1fc8bd095126"),
 }
 
 
