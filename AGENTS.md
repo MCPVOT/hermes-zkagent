@@ -62,3 +62,6 @@ a change list, and each message should still be true a month later without the d
 - The zero root placeholder in the receipt template: `zkagent prove` rewrites it, and a
   pre-filled root makes the receipt disagree with the proof.
 - The 8-slot batching rule. A bigger circuit is a protocol change, not a plugin change.
+
+## EVO-X2 host safety (2026-12-25)
+Never use max CPU or RAM. Run every heavy build/test/compile/media command through `evox2-build-run ...` (CPUQuota=50%, MemoryHigh=6G, MemoryMax=8G, CARGO_BUILD_JOBS=1, RUST_TEST_THREADS=1); one heavy job at a time, never beside browser/Chromium automation or local LLM; check `sensors | grep Tctl` first. If the 2 s / 87 C thermal guard pauses or kills anything, stop and report — never raise quotas/threads or retry uncapped without Aldo. Full rules: repo AGENTS.md and skill evox2-build-thermal-firebreak.
