@@ -5,7 +5,7 @@
 **Your agent's transcript is a claim. This plugin turns it into a receipt a third party can check.**
 
 [![gates](https://github.com/MCPVOT/hermes-zkagent/actions/workflows/check.yml/badge.svg)](https://github.com/MCPVOT/hermes-zkagent/actions/workflows/check.yml)
-![plugin](https://img.shields.io/badge/plugin-0.7.5-blue)
+![plugin](https://img.shields.io/badge/plugin-0.7.6-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![zkagent](https://img.shields.io/badge/zkagent-0.4.1%2B2026--11--08-blueviolet)
 
@@ -122,7 +122,7 @@ python3 tests/smoke.py
 | verify | ~11 ms, stateless |
 | proof artifact | 128 B compressed, 2.3 KB as the CLI's JSON with its public inputs |
 | receipt | 199 B: totals, action count, time, chain, execution id, trace root |
-| tests | 156 across the CLI repo, including the negative controls (over-cap, expired, tampered, wrong key), plus 19 failure-path guard tests in `tests/test_guards.py` and 10 dashboard-backend tests in `tests/test_dashboard.py` here |
+| tests | 156 across the CLI repo, including the negative controls (over-cap, expired, tampered, wrong key), plus 23 failure-path guard tests in `tests/test_guards.py` and 10 dashboard-backend tests in `tests/test_dashboard.py` here |
 
 **Read next:** [Constitution](CONSTITUTION.md) (the eight non-negotiables) ·
 [Architecture](docs/ARCHITECTURE.md) (data flow, files, failure modes) ·
@@ -297,6 +297,9 @@ hook. It proves the recorded set is consistent with the receipt and inside the p
 - runs `zkagent` as a subprocess (`setup`, `policy`, `prove`, `verify`, `disclose`)
 - writes under `plugin-data/zkagent-attest/` only: keys, policies, receipts, proofs, the
   session index, the replay guard, state
+- writes `~/.local/state/zkagent/last-verdict.json` (mode 0600) on every `zkagent_verify`:
+  the document `zkagent verify --json` prints, for the Omarchy bar widget below
+  (`ZKAGENT_VERDICT_FILE` overrides the path)
 - a `post_tool_call` hook that appends one JSON row per tool call and never raises
 - **fetches the binary once, at most, and only if none is installed**: the pinned release
   from the upstream project, sha256 checked before anything is written to `~/.local/bin`,
@@ -315,6 +318,38 @@ hook. It proves the recorded set is consistent with the receipt and inside the p
 - Replay refusal is local to this profile. It cannot see a receipt presented on another
   machine.
 - `chain_id` is carried through the receipt, not enforced against a network.
+
+## The Omarchy bar
+
+Every `zkagent_verify` call — accept, reject or replay — also writes
+`~/.local/state/zkagent/last-verdict.json` (mode 0600, atomic rename). It is the document
+`zkagent verify --json` prints: `verdict`, `reason_code`, `execution_id`, `format`, `reason`.
+The plugin's richer verdicts map onto the widget's four states: `replay`, `session_mismatch`
+and `no_session` become `reject` (with the reason code), and a call that produced no verdict
+becomes `error`, never an accept.
+
+That one file is all the Omarchy widget reads — it starts no process and writes nothing:
+
+```bash
+omarchy plugin add https://github.com/MCPVOT/omarchy-zkagent.git --enable
+omarchy bar use mcpvot.attest left
+```
+
+`ZKAGENT_VERDICT_FILE` points the mirror somewhere else; it is best-effort and never changes
+the tool result.
+
+## Uninstall
+
+```bash
+hermes plugins disable zkagent-attest
+hermes plugins remove zkagent-attest
+```
+
+The plugin's own data (`plugin-data/zkagent-attest/`) lives under the Hermes home; removing
+the plugin leaves that directory in place, so delete it yourself if you want the ledger and
+the keys gone. The bar mirror at `~/.local/state/zkagent/last-verdict.json` and the binary
+`zkagent_status` reports are likewise left alone — remove those paths by hand if you want
+them gone. Nothing is written outside those paths.
 
 ## Licence
 

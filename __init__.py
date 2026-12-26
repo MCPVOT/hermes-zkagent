@@ -1410,7 +1410,75 @@ def tool_verify(args: Mapping[str, Any] | None = None) -> str:
     corrupt would report a consistency the evidence does not have. Acceptance is then
     recorded in `seen.json`, and a second attempt at the same execution id (or session root)
     is refused as a replay.
+
+    The verdict is also mirrored to `~/.local/state/zkagent/last-verdict.json` (override with
+    `ZKAGENT_VERDICT_FILE`): the one file the Omarchy bar widget `mcpvot.attest` reads.
     """
+    out = _tool_verify(args)
+    try:
+        _write_bar_verdict(json.loads(out))
+    except (TypeError, ValueError):
+        pass
+    return out
+
+
+# The Omarchy bar widget (`mcpvot.attest`) reads this one file and starts no process.
+VERDICT_FILE = "~/.local/state/zkagent/last-verdict.json"
+
+
+def _verdict_path() -> Path:
+    override = os.environ.get("ZKAGENT_VERDICT_FILE")
+    return Path(override).expanduser() if override else Path(VERDICT_FILE).expanduser()
+
+
+def _bar_verdict_document(payload: Mapping[str, Any]) -> dict[str, Any]:
+    """The document `zkagent verify --json` prints, in the shape the bar widget reads.
+
+    The widget has four states: accept, reject, error, unknown. The plugin's richer
+    verdicts (`replay`, `session_mismatch`, `no_session`) are rejections to it, and a
+    payload with no verdict at all is `error` — never an acceptance.
+    """
+    verdict = str(payload.get("verdict") or "")
+    if verdict == "accept":
+        word = "accept"
+    elif verdict in ("reject", "replay", "session_mismatch", "no_session"):
+        word = "reject"
+    else:
+        word = "error"
+    execution_id = payload.get("execution_id", payload.get("run_id"))
+    if not isinstance(execution_id, int) or isinstance(execution_id, bool):
+        execution_id = None
+    reason_code = None
+    if word == "reject":
+        reason_code = payload.get("reason_code") or payload.get("reason") or None
+    return {
+        "execution_id": execution_id,
+        "format": payload.get("format"),
+        "reason": payload.get("error") or payload.get("reason"),
+        "reason_code": reason_code,
+        "verdict": word,
+    }
+
+
+def _write_bar_verdict(payload: Mapping[str, Any]) -> None:
+    """Best-effort mirror for the bar widget; never raises and never changes the verdict.
+
+    A read-only home or a full disk must not turn a verified receipt into an error, so the
+    failure is swallowed here rather than propagated to the tool result.
+    """
+    try:
+        doc = _bar_verdict_document(payload)
+        path = _verdict_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(doc, sort_keys=True), encoding="utf-8")
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, path)
+    except (OSError, TypeError, ValueError):
+        pass
+
+
+def _tool_verify(args: Mapping[str, Any] | None = None) -> str:
     params = dict(args or {})
     binary, error, install = _need_binary()
     base: dict[str, Any] = {"install": install} if install else {}
