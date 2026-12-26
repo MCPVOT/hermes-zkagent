@@ -23,14 +23,16 @@ import sys
 import urllib.request
 from pathlib import Path
 
-VERSION = "v0.5.2+2026-12-25"
+VERSION = "v0.6.0+2026-12-26"
 REPO = "MCPVOT/zkagent"
 
-# name -> sha256, from the release's SHA256SUMS
+# name -> (asset, sha256), from the release's SHA256SUMS
 ASSETS = {
-    "linux-x86_64": ("zkagent-linux-x86_64", "c355d513aae4ef2879f51c51ac998507445567f28ad4ed3e2f6abbeb1bc539df"),
-    "macos-aarch64": ("zkagent-macos-aarch64", "e8f6973d21a502288e744647e824fafd0b5d37b274487fc00b54d16758e02538"),
-    "windows-x86_64": ("zkagent-windows-x86_64.exe", "f85a6be349c67914e693478cf1647c32cf608e54a016fa69b60f1fc8bd095126"),
+    "linux-x86_64": ("zkagent-linux-x86_64", "3bc88d5a6415a372de3c9e8a26eab4474f38b32b82185a44633ee985056c7c12"),
+    "linux-aarch64": ("zkagent-linux-aarch64", "97a68ba48e1a1e8d2507ef863fbd37ebaa2379d2e4ff44daf073566b738bfc74"),
+    "macos-aarch64": ("zkagent-macos-aarch64", "5a63f4e79413393fbe6a22d27ab5381c9d5cde01a9521a1c3028740480b3a2ae"),
+    "macos-x86_64": ("zkagent-macos-x86_64", "be1258e80f635add083bc2e6a33631633733d530fbaf8a0854d883d80ce6a401"),
+    "windows-x86_64": ("zkagent-windows-x86_64.exe", "0de4d0d6230e8cc3c46f3e8698cb26852fec5a3c52a329c75d77313185d6a1f7"),
 }
 
 
@@ -41,8 +43,12 @@ def current_asset() -> str:
         return "windows-x86_64"
     if system == "linux" and machine in ("amd64", "x86_64"):
         return "linux-x86_64"
+    if system == "linux" and machine in ("arm64", "aarch64"):
+        return "linux-aarch64"
     if system == "darwin" and machine in ("arm64", "aarch64"):
         return "macos-aarch64"
+    if system == "darwin" and machine in ("x86_64", "amd64"):
+        return "macos-x86_64"
     raise SystemExit(f"no pinned asset for {system}/{machine}; build from source instead: "
                      f"https://github.com/{REPO}")
 
