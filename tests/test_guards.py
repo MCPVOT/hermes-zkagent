@@ -58,6 +58,9 @@ class GuardCase(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(prefix="zkguards-")
         self.home = Path(self.tmp.name) / "home"
         self.home.mkdir(parents=True)
+        # Never write the bar verdict document into the real home during a test run.
+        self.verdict_file = self.home / "last-verdict.json"
+        os.environ["ZKAGENT_VERDICT_FILE"] = str(self.verdict_file)
         self.m = load_plugin(self.home)
 
     def tearDown(self):
@@ -137,6 +140,56 @@ class TestVerifyVerdict(GuardCase):
         self.assertEqual(again["verdict"], "replay")
         self.assertFalse(again["ok"])
         self.assertIn(str(accepted["execution_id"]), self.m._load_seen()["executions"])
+
+
+class TestBarVerdictFile(GuardCase):
+    """The Omarchy bar widget (`mcpvot.attest`) reads one file; every verify must leave the truth in it."""
+
+    def test_an_accept_is_written_for_the_bar_widget(self):
+        accepted = self.attest_accept()
+        stub_run(
+            self.m,
+            verify_exit=0,
+            verify_body={"verdict": "accept", "reason": None, "execution_id": accepted["execution_id"]},
+        )
+        out = json.loads(self.m.tool_verify({}))
+        self.assertTrue(out["ok"], out)
+        doc = json.loads(self.verdict_file.read_text())
+        self.assertEqual(doc["verdict"], "accept")
+        self.assertEqual(doc["execution_id"], accepted["execution_id"])
+        self.assertIsNone(doc["reason_code"])
+
+    def test_a_reject_names_the_reason_code(self):
+        self.attest_accept()
+        stub_run(
+            self.m,
+            verify_exit=1,
+            verify_body={
+                "verdict": "reject",
+                "reason_code": "public_input_mismatch",
+                "reason": "public inputs do not match",
+            },
+        )
+        out = json.loads(self.m.tool_verify({}))
+        self.assertFalse(out["ok"])
+        doc = json.loads(self.verdict_file.read_text())
+        self.assertEqual(doc["verdict"], "reject")
+        self.assertEqual(doc["reason_code"], "public_input_mismatch")
+
+    def test_a_replay_is_a_reject_on_the_bar(self):
+        self.attest_accept()
+        stub_run(self.m, verify_exit=0, verify_body={"verdict": "accept"})
+        self.m.tool_verify({})
+        out = json.loads(self.m.tool_verify({}))
+        self.assertEqual(out["verdict"], "replay")
+        doc = json.loads(self.verdict_file.read_text())
+        self.assertEqual(doc["verdict"], "reject", "a replay must never leave an accept on the bar")
+        self.assertEqual(doc["reason_code"], "already_accepted")
+
+    def test_no_verdict_is_error_not_accept(self):
+        doc = self.m._bar_verdict_document({"ok": False, "error": "no attestation yet"})
+        self.assertEqual(doc["verdict"], "error")
+        self.assertIsNone(doc["reason_code"])
 
 
 class TestLedgerConcurrency(GuardCase):

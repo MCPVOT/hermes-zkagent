@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.6
+
+### The Omarchy bar, and Uninstall
+
+- `zkagent_verify` now also writes `~/.local/state/zkagent/last-verdict.json` (mode 0600,
+  atomic rename; `ZKAGENT_VERDICT_FILE` overrides): the document `zkagent verify --json`
+  prints, which the Omarchy bar widget `mcpvot.attest` reads. `accept` stays `accept`;
+  `reject`, `replay`, `session_mismatch` and `no_session` become `reject` with the reason
+  code; anything without a verdict becomes `error`, never an accept. The write is
+  best-effort and never changes the tool result.
+- `plugin.yaml` declares `homepage:`, so the catalog page and the host settings card have a
+  link back to the repository.
+- README: added "The Omarchy bar" and "Uninstall" sections, and the guard-test count (23).
+
 ## 0.7.5
 
 ### Security hardening
