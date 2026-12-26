@@ -79,7 +79,7 @@ flowchart LR
     SVC --> SEEN[(seen.json · replay guard)]
     SVC --> RUNS[(runs/run-N/{policy,receipt,proof}.json)]
     SVC -->|subprocess, no shell| BIN[zkagent binary]
-    BIN --> REL[[release v0.5.2+2026-12-25<br/>sha256-pinned]]
+    BIN --> REL[[release v0.6.0+2026-12-26<br/>sha256-pinned]]
     RUNS --> VERDICT[(last-verdict.json)]
     VERDICT --> WIDGET[Omarchy bar widget<br/>mcpvot.attest · ZK mark]
     SVC -.->|never| NET[no network]

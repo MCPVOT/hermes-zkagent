@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.8
+
+### Pinned binary: zkagent 0.6.0+2026-12-26, and two more platforms
+
+- `scripts/install-zkagent.py` pins **v0.6.0+2026-12-26** with that release's SHA256SUMS
+  (was v0.5.2+2026-12-25) and now knows all five assets the release publishes: adds
+  `linux-aarch64` and `macos-x86_64`, which used to hit "no pinned asset for
+  linux/aarch64" (most cheap servers) or macOS x86_64.
+- README badge, install lines, DEMO.md, DIAGRAMS.md, SUBMISSION.md and CATALOG-PR.md follow
+  the pin; the platforms line lists Linux x86_64, Linux aarch64, macOS aarch64, macOS x86_64,
+  Windows x86_64.
+
 ## 0.7.7
 
 ### Pinned binary: zkagent 0.5.2+2026-12-25
