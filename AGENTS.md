@@ -33,8 +33,9 @@ hermes plugins doctor .                     # discovery + register() in a temp H
 ```
 
 `smoke.py` asserts behaviour, not existence: five recorded actions, an accepted attestation,
-an accepted re-verify, a one-character tamper rejected with `public_input_mismatch`, and a
-single-slot disclosure. A green `validate` without a green smoke run proves only that the
+an accepted re-verify, a one-character tamper rejected with a non-zero exit (smoke asserts
+the exit code; the verdict prints `reason_code: public_input_mismatch`), and a single-slot
+disclosure. A green `validate` without a green smoke run proves only that the
 module imports.
 
 ## Rules for changes

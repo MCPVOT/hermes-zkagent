@@ -64,7 +64,7 @@ the plugin.
 python3 tests/test_guards.py
 ```
 
-Ten tests, no binary and no Hermes needed: the subprocess runner is stubbed so each test
+26 tests, no binary and no Hermes needed: the subprocess runner is stubbed so each test
 chooses exactly which step fails, then asserts the consequence rather than the verdict text.
 A rejected attestation must leave the ledger pending and unindexed, an exit 0 beside a
 `reject` must not read as success, unparseable verifier output must not read as an accept, a
@@ -83,7 +83,7 @@ runs this gate unconditionally, and CI runs both suites.
 python3 tests/test_dashboard.py
 ```
 
-Seven tests, no binary and no Hermes: `_run_verify` is the one subprocess, so it is replaced
+Ten tests, no binary and no Hermes: `_run_verify` is the one subprocess, so it is replaced
 by a counter. The verify memo must run the binary once over unchanged artifacts and again
 when any input changes (a rewritten receipt, a new disclosure, a replaced binary); an
 unavailable binary must NOT be cached, because the next poll has to retry; the cached result

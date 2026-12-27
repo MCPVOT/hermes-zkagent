@@ -122,7 +122,7 @@ python3 tests/smoke.py
 | verify | ~11 ms, stateless |
 | proof artifact | 128 B compressed, 2.3 KB as the CLI's JSON with its public inputs |
 | receipt | 199 B: totals, action count, time, chain, execution id, trace root |
-| tests | 156 across the CLI repo, including the negative controls (over-cap, expired, tampered, wrong key), plus 26 failure-path guard tests in `tests/test_guards.py` and 10 dashboard-backend tests in `tests/test_dashboard.py` here |
+| tests | 201 across the CLI repo, including the negative controls (over-cap, expired, tampered, wrong key), plus 26 failure-path guard tests in `tests/test_guards.py` and 10 dashboard-backend tests in `tests/test_dashboard.py` here |
 
 **Read next:** [Constitution](CONSTITUTION.md) (the eight non-negotiables) ·
 [Architecture](docs/ARCHITECTURE.md) (data flow, files, failure modes) ·
@@ -298,7 +298,7 @@ hook. It proves the recorded set is consistent with the receipt and inside the p
 
 ## What it does to your machine
 
-- runs `zkagent` as a subprocess (`setup`, `policy`, `prove`, `verify`, `disclose`)
+- runs `zkagent` as a subprocess (`setup`, `policy`, `prove`, `verify`, `verify-session`, `disclose`, `version`)
 - writes under `plugin-data/zkagent-attest/` only: keys, policies, receipts, proofs, the
   session index, the replay guard, state
 - writes `~/.local/state/zkagent/last-verdict.json` (mode 0600) on every `zkagent_verify`:

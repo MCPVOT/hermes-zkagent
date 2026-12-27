@@ -39,7 +39,8 @@ hermes plugins install zkagent-attest
 The plugin does not bundle a binary. On first use it runs the pinned installer,
 which downloads `zkagent` **v0.6.0+2026-12-26** from
 `MCPVOT/zkagent` releases, checks it against a sha256 compiled into the
-installer, and installs it to the Hermes cache. `ZKAGENT_BIN` overrides the
+installer, and installs it to the plugin's own `<plugin-data>/bin` (never onto your
+`PATH`). `ZKAGENT_BIN` overrides the
 path if you already have the binary.
 
 Platforms: Linux x86_64, Linux aarch64, macOS aarch64, macOS x86_64, Windows x86_64.
@@ -94,7 +95,7 @@ is single-party.
 - Smoke test drives the real binary: five recorded calls, attest accept, verify
   accept, a one-byte tamper rejected with `public_input_mismatch`, replay
   refused, session aggregate verified.
-- Upstream library: `MCPVOT/zkagent`, MIT, 156 tests passing on master.
+- Upstream library: `MCPVOT/zkagent`, MIT, 201 tests on master (two `#[ignore]`d release-only).
 - Desktop integration: `MCPVOT/omarchy-zkagent`, the Omarchy bar widget, installable with
   `omarchy plugin add https://github.com/MCPVOT/omarchy-zkagent.git --enable`.
 
@@ -145,7 +146,7 @@ above the four verdicts.
 
 ## Checklist
 
-- [x] Pinned at the commit that contains the replay, cap and guard fixes (0.5.5)
+- [x] Pinned at the commit that contains the replay, cap and guard fixes (0.5.5; superseded — entry is 0.7.9 @ e004a63, PR #176606)
 - [x] Plugin manifest validates (`hermes plugins validate . --install-deps`)
 - [x] No bundled executables
 - [x] No core override

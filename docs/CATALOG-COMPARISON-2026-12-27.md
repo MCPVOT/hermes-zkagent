@@ -1,5 +1,9 @@
 # Top-20 catalog comparison — where zkagent-attest sits (2026-12-27)
 
+> **Note, later the same day.** This is a dated snapshot (plugin v0.7.8 at `fab60dc`).
+> The pin bump it listed as owed has since landed in an open PR: the catalog entry is now
+> 0.7.9 @ `e004a63` (`NousResearch/hermes-agent#176606`), and the repo is 0.7.9 (`e004a63`).
+
 The owed comparison from the zkagent handoff: read the plugin catalog's most-starred
 entries at their pinned commits and list the gaps against `zkagent-attest`.
 
