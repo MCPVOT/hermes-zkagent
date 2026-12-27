@@ -847,6 +847,39 @@ def _session_report() -> dict:
     }
 
 
+def _rust_verify_session(binary: str) -> dict | None:
+    """The Rust `verify-session` verdict for the current index, or None for an old binary.
+
+    `zkagent verify-session` (zkagent >= 0.5.1) is the single implementation of the
+    session-index rules (`zkagent-service::verify_session`); `_session_report` above stays
+    as the fallback for a binary without the subcommand. Capability is probed by the
+    subcommand answering its own `--help` (0.4.1 exits 2, "unrecognized subcommand").
+    """
+    code, _, _ = _run(binary, ["verify-session", "--help"], timeout=30)
+    if code != 0:
+        return None
+    code, out, _ = _run(
+        binary,
+        ["--json", "verify-session", "--index", str(_session_path())],
+        timeout=60,
+    )
+    try:
+        doc = json.loads(out.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return None
+    if not isinstance(doc, dict) or "verdict" not in doc:
+        return None
+    return {
+        "ok": code == 0 and doc.get("verdict") == "accept",
+        "problems": [str(p) for p in (doc.get("problems") or [])],
+        "root": doc.get("root"),
+        "stored_root": doc.get("stored_root"),
+        "total": doc.get("total"),
+        "receipt_count": doc.get("receipt_count"),
+        "action_count": doc.get("action_count"),
+    }
+
+
 # ------------------------------------------------------------------------- replay
 #
 # A receipt is evidence for one execution, once. Presenting the same one twice is a replay,
@@ -1504,6 +1537,23 @@ def _tool_verify(args: Mapping[str, Any] | None = None) -> str:
         )
 
     report = _session_report()
+    # When the binary has `verify-session` (>= 0.5.1) its verdict is the session check;
+    # _session_report stays the fallback for older binaries and still supplies the
+    # resolved `entries` the per-receipt loop needs. The two exist to agree, so a
+    # disagreement is a mismatch, never an accept.
+    rust = _rust_verify_session(binary) if report.get("present") else None
+    if rust is not None:
+        problems = list(rust["problems"])
+        if not rust["ok"] or not report.get("ok"):
+            if rust["ok"]:
+                problems += [p for p in (report.get("problems") or []) if p not in problems]
+            ok = False
+        else:
+            ok = True
+        report = {**report, "ok": ok, "problems": problems}
+        for field in ("root", "stored_root", "total", "receipt_count", "action_count"):
+            if rust.get(field) is not None:
+                report[field] = rust[field]
     payload: dict[str, Any] = dict(base)
     payload["session"] = {key: value for key, value in report.items() if key not in ("entries", "index")}
 

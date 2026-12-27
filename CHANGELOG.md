@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.9
+
+### Session checks go through `zkagent verify-session` when the binary has it
+
+- `zkagent_verify` now runs `zkagent verify-session --index session.json --json` when the
+  binary answers that subcommand (zkagent >= 0.5.1) and takes its verdict as the session
+  check; the plugin's Python `_session_report` stays the fallback for older binaries
+  (0.4.1 exits 2, "unrecognized subcommand") and still supplies the per-receipt entries.
+  The two exist to agree: a disagreement between them is a `session_mismatch`, never an
+  accept.
+- Guard tests: three new cases in `tests/test_guards.py` (23 -> 26) — a capable binary is
+  checked by the Rust command, its reject verdict wins even when Python would accept, and
+  an old binary falls back without calling `--index`.
+- smoke.py passes end to end against the pinned 0.6.0 binary through the new path.
+
 ## 0.7.8
 
 ### Pinned binary: zkagent 0.6.0+2026-12-26, and two more platforms
