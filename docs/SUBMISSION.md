@@ -43,11 +43,11 @@ Full detail in `CHANGELOG.md` under 0.5.9 and in the reply on the PR.
 ## What is behind the pin
 
 ```
-plugin       0.6.0, pinned by sha 01dcbde   (what the catalog entry installs today)
-master       0.6.0 at 01dcbde              (tip)
+plugin       0.7.9, pinned by sha e004a63   (what the catalog entry installs today)
+master       0.7.9 at e004a63              (tip)
 zkagent      0.6.0+2026-12-26, format 3, 7,442 constraints, checksum-pinned release
 gates        11/11: secrets, binaries, manifest, docs, artifact shapes, version, guards, dashboard, smoke, validate, doctor
-tests        26 guard tests · 10 dashboard tests · 24 leaderboard tests · 156 library tests
+tests        26 guard tests · 10 dashboard tests · 24 leaderboard tests · 201 zkagent tests
 ```
 
 ## If a maintainer asks for a change
