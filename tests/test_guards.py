@@ -349,6 +349,66 @@ class TestGuardBinding(GuardCase):
         self.assertEqual(out["reason"], "replay_guard_lost", out)
 
 
+class TestVerifySessionSwitchover(GuardCase):
+    """`zkagent verify-session` (>= 0.5.1) is the session check; Python is the fallback."""
+
+    def session_stub(self, *, help_exit: int = 0, doc: dict | None = None):
+        calls = []
+        verdict_doc = doc or {"verdict": "accept", "problems": []}
+
+        def fake(binary, args, timeout=180):
+            calls.append(list(args))
+            if args[:1] == ["verify-session"]:
+                usage = "Usage: zkagent verify-session [OPTIONS] --index <INDEX>" if help_exit == 0 else ""
+                return help_exit, usage, ""
+            if "verify-session" in args:
+                code = 0 if verdict_doc.get("verdict") == "accept" else 1
+                return code, json.dumps(verdict_doc), ""
+            if "verify" in args:
+                return 0, json.dumps({"verdict": "accept", "reason": None}), ""
+            return 0, "", ""
+
+        self.m._run = fake
+        return calls
+
+    def test_a_capable_binary_is_checked_by_the_rust_verify_session(self):
+        self.attest_accept()
+        calls = self.session_stub()
+        out = json.loads(self.m.tool_verify({"session": True}))
+        self.assertTrue(out["ok"], out)
+        self.assertTrue(any("verify-session" in c for c in calls), calls)
+
+    def test_the_rust_verdict_rejects_even_when_python_would_accept(self):
+        self.attest_accept()
+        self.session_stub(
+            doc={
+                "verdict": "reject",
+                "problems": ["receipts[0] is out of order"],
+                "root": "",
+                "stored_root": "",
+            }
+        )
+        out = json.loads(self.m.tool_verify({"session": True}))
+        self.assertFalse(out["ok"], out)
+        self.assertEqual(out["verdict"], "session_mismatch", out)
+        self.assertIn("out of order", out["error"])
+
+    def test_an_old_binary_falls_back_to_the_python_check(self):
+        self.attest_accept()
+        index_path = self.m._session_path()
+        doc = json.loads(index_path.read_text())
+        doc["total"] = int(doc["total"]) + 1
+        index_path.write_text(json.dumps(doc))
+        calls = self.session_stub(help_exit=2)  # 0.4.1: unrecognized subcommand
+        out = json.loads(self.m.tool_verify({"session": True}))
+        self.assertFalse(out["ok"], out)
+        self.assertEqual(out["verdict"], "session_mismatch", out)
+        # Only the capability probe was attempted; the index call must not be made.
+        self.assertFalse(
+            any("verify-session" in c and "--index" in c for c in calls), calls
+        )
+
+
 class TestCorruptState(GuardCase):
     """Damage must be reported, never mistaken for a fresh session."""
 

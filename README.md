@@ -5,7 +5,7 @@
 **Your agent's transcript is a claim. This plugin turns it into a receipt a third party can check.**
 
 [![gates](https://github.com/MCPVOT/hermes-zkagent/actions/workflows/check.yml/badge.svg)](https://github.com/MCPVOT/hermes-zkagent/actions/workflows/check.yml)
-![plugin](https://img.shields.io/badge/plugin-0.7.8-blue)
+![plugin](https://img.shields.io/badge/plugin-0.7.9-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![zkagent](https://img.shields.io/badge/zkagent-0.6.0%2B2026--12--26-blueviolet)
 
@@ -122,7 +122,7 @@ python3 tests/smoke.py
 | verify | ~11 ms, stateless |
 | proof artifact | 128 B compressed, 2.3 KB as the CLI's JSON with its public inputs |
 | receipt | 199 B: totals, action count, time, chain, execution id, trace root |
-| tests | 156 across the CLI repo, including the negative controls (over-cap, expired, tampered, wrong key), plus 23 failure-path guard tests in `tests/test_guards.py` and 10 dashboard-backend tests in `tests/test_dashboard.py` here |
+| tests | 156 across the CLI repo, including the negative controls (over-cap, expired, tampered, wrong key), plus 26 failure-path guard tests in `tests/test_guards.py` and 10 dashboard-backend tests in `tests/test_dashboard.py` here |
 
 **Read next:** [Constitution](CONSTITUTION.md) (the eight non-negotiables) ·
 [Architecture](docs/ARCHITECTURE.md) (data flow, files, failure modes) ·
@@ -186,6 +186,10 @@ and nothing is accepted until the index is rebuilt.
 ```
 zkagent_verify {"session": true}    # every receipt accepts, roots match, totals add up, one root
 ```
+
+The index check itself is `zkagent verify-session --index session.json --json` when the binary
+has that subcommand (zkagent 0.5.1+); the plugin's own Python check is the fallback for older
+binaries, and the two exist to agree — a disagreement is a mismatch, never an accept.
 
 ## Replay
 
